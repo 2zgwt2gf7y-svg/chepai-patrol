@@ -2,497 +2,156 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#111827">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-Ascale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#08111d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="車牌巡邏存證">
 <title>車牌巡邏存證</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.2/dist/coco-ssd.min.js"></script>
 <style>
-:root{--bg:#111827;--surface:#1f2937;--surface2:#374151;--text:#f9fafb;--muted:#9ca3af;--accent:#6366f1;--danger:#f87171;--success:#34d399}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:75px}
-button,input{font:inherit}
-.header{padding:16px;background:#111827;border-bottom:1px solid var(--surface2);display:flex;justify-content:space-between}
-.page{display:none;padding:16px;max-width:460px;margin:auto}
-.page.active{display:block}
-.btn{border:0;border-radius:12px;padding:13px 16px;font-weight:700}
-.primary{background:var(--accent);color:white;width:100%}
-.ghost{background:var(--surface);color:white;border:1px solid var(--surface2)}
-.danger{background:var(--danger);color:#190609}
-.success{background:var(--success);color:#06251a}
-.hero{background:linear-gradient(145deg,#1e1b4b,#312e81);border-radius:20px;padding:28px 20px;text-align:center;margin-bottom:16px}
-.hero h2{font-size:20px;margin-bottom:8px}
-.hero p{font-size:13px;color:#c7d2fe;margin-bottom:18px}
-.hero .primary{background:white;color:#312e81}
-.card{background:var(--surface);border:1px solid var(--surface2);border-radius:14px;padding:14px;margin-bottom:12px}
-.privacy{background:#14532d;border-radius:14px;padding:13px;margin-bottom:15px;font-size:13px;line-height:1.6;color:#bbf7d0}
-.quick{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
-.quick button{width:100%}
-.scan-view{display:none;position:fixed;inset:0;z-index:100;background:var(--bg);flex-direction:column}
-.scan-view.show{display:flex}
-.scan-top{flex:1;position:relative;background:#000;min-height:0}
-.scan-top video,.scan-top img{width:100%;height:100%;object-fit:cover}
-.scan-frame{position:absolute;left:8%;right:8%;top:50%;height:28%;transform:translateY(-50%);border:3px solid white;border-radius:10px;box-shadow:0 0 0 9999px #0005}
-.scan-close{position:absolute;top:15px;left:15px;border:0;border-radius:50%;width:42px;height:42px;background:#0009;color:white;font-size:20px}
-.scan-bottom{background:var(--surface);padding:13px;max-height:53vh;overflow:auto}
-.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-.info-item{background:var(--bg);border-radius:10px;padding:10px}
-.lbl{font-size:11px;color:var(--muted)}
-.val{font-size:14px;margin-top:4px}
-.plate-box{background:var(--bg);border:1px solid var(--surface2);border-radius:12px;padding:10px;margin-bottom:10px;text-align:center}
-.plate-box input{width:100%;font-size:26px;font-weight:800;text-align:center;letter-spacing:2px;background:transparent;border:0;color:white;outline:0}
-.hint{font-size:11px;color:var(--muted);margin-top:5px}
-.field{width:100%;background:var(--bg);border:1px solid var(--surface2);border-radius:10px;padding:12px;color:white;margin-bottom:9px}
-.scan-actions{display:flex;gap:8px}
-.scan-actions button{flex:1;padding:12px 5px;font-size:13px}
-.hidden{display:none!important}
-.nav{position:fixed;bottom:0;left:0;right:0;background:#111827;border-top:1px solid var(--surface2);display:flex;justify-content:space-around;padding:10px 0}
-.nav button{background:none;border:0;color:var(--muted);font-size:12px;padding:5px}
-.nav button.active{color:#a5b4fc}
-.record{background:var(--surface);border:1px solid var(--surface2);border-radius:12px;padding:12px;margin-bottom:9px}
-.record b{font-size:18px}
-.record small{display:block;color:var(--muted);margin-top:5px}
-.search{width:100%;padding:12px;border-radius:10px;background:var(--surface);color:white;border:1px solid var(--surface2);margin-bottom:12px}
-.empty{text-align:center;color:var(--muted);padding:30px}
-.setting{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--surface2)}
-</style>
-</head><body>
-<header class="topbar">
-  <div>
-    <h1>車牌巡邏存證</h1>
-    <small>即時辨識・影像存證・本機保存</small>
-  </div>
-  <span id="recordCount">0 筆</span>
+:root{color-scheme:dark;--bg:#08111d;--panel:#101e2d;--panel2:#142638;--line:#25445a;--text:#edf7ff;--muted:#91a9bb;--cyan:#48d7f2;--blue:#267ce7;--green:#21b98b;--orange:#f49a38;--red:#f05262}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100svh;padding:0 0 calc(78px + env(safe-area-inset-bottom));font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;color:var(--text);background:radial-gradient(ellipse at 50% -20%,#17415a 0,transparent 48%),linear-gradient(160deg,#08111d,#0b1420 65%,#08111d)}button,input{font:inherit}button{cursor:pointer;color:inherit}.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#08111deF;border-bottom:1px solid #25445a;backdrop-filter:blur(14px)}.brand{display:flex;align-items:center;gap:10px}.brand-mark{width:36px;height:36px;display:grid;place-items:center;border:1px solid #36c7e788;border-radius:11px;color:var(--cyan);box-shadow:0 0 20px #1cb9dc33;font-size:20px}.brand h1{margin:0;font-size:17px;letter-spacing:.08em}.brand small{display:block;margin-top:2px;color:var(--muted);font-size:10px;letter-spacing:.16em}.count-pill{border:1px solid #35c5e766;border-radius:999px;padding:7px 11px;color:#9aeaff;font-size:12px;background:#0b2635}.page{display:none;width:min(100%,560px);margin:auto;padding:14px}.page.active{display:block}.section-title{margin:4px 2px 12px;font-size:19px;letter-spacing:.04em}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.22em;text-transform:uppercase}.camera-card,.panel{overflow:hidden;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#122538,#0d1926);box-shadow:0 12px 34px #0003}.camera-card{position:relative;height:min(48svh,420px);min-height:250px;margin-bottom:11px;background:#03080e}.camera-card video,.camera-card img.preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.camera-card img.preview{display:none}.camera-empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:22px;background:radial-gradient(ellipse,#14324a,#050a11 75%)}.camera-empty .lens{font-size:36px;color:var(--cyan);text-shadow:0 0 24px #39d9ff}.camera-empty strong{margin-top:8px;font-size:15px}.camera-empty small{margin-top:5px;color:var(--muted)}.scan-frame{position:absolute;left:10%;top:52%;width:80%;height:27%;transform:translateY(-50%);border:2px solid var(--cyan);border-radius:10px;box-shadow:0 0 13px #42ceff99,inset 0 0 12px #42ceff33;pointer-events:none}.scan-frame:before,.scan-frame:after{content:"";position:absolute;width:10px;height:10px;border-color:#eafaff;border-style:solid}.scan-frame:before{top:-3px;left:-3px;border-width:3px 0 0 3px}.scan-frame:after{right:-3px;bottom:-3px;border-width:0 3px 3px 0}.camera-status{position:absolute;top:11px;right:11px;padding:7px 10px;border:1px solid #ffffff22;border-radius:999px;background:#08111dd9;color:#b8f5ff;font-size:11px}.camera-hint{position:absolute;right:11px;bottom:10px;color:#e5faff;font-size:11px;text-shadow:0 1px 5px #000}.panel{padding:13px;margin-bottom:11px}.metadata{display:grid;grid-template-columns:1fr 1fr;gap:8px}.meta{min-width:0;padding:9px;border:1px solid #244056;border-radius:10px;background:#091522}.meta small{display:block;color:var(--muted);font-size:10px}.meta strong{display:block;overflow:hidden;margin-top:4px;color:#e8f8ff;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.label{display:block;margin:12px 1px 6px;color:#b4c7d5;font-size:11px;letter-spacing:.08em}.input{width:100%;min-height:46px;padding:11px 12px;border:1px solid #31516a;border-radius:10px;outline:none;background:#091522;color:var(--text)}.input:focus{border-color:var(--cyan);box-shadow:0 0 0 2px #48d7f222}.plate-input{text-align:center;font-size:25px;font-weight:800;letter-spacing:.1em}.plate-input::placeholder{font-size:15px;font-weight:500;letter-spacing:0;color:#71889b}.status{min-height:17px;margin:7px 2px 0;color:#a9c1d0;font-size:11px}.status.warn{color:#ffbc62}.status.bad{color:#ff7785}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}.action{min-height:68px;padding:8px 3px;border:1px solid #ffffff16;border-radius:12px;background:#183149;font-weight:700;font-size:18px}.action span{display:block;margin-top:4px;font-size:10px;white-space:nowrap}.action.blue{background:linear-gradient(145deg,#2787f0,#1454b4)}.action.orange{background:linear-gradient(145deg,#f3a13e,#c86816)}.action.green{background:linear-gradient(145deg,#21bb8d,#13845f)}.action.gray{background:linear-gradient(145deg,#344759,#1d2a38)}.action:active,.btn:active{transform:scale(.98)}.note{margin-top:10px}.btn{min-height:43px;padding:10px 13px;border:1px solid #ffffff20;border-radius:10px;background:#1c3449;font-weight:700}.btn.primary{border-color:#55caff77;background:linear-gradient(120deg,#1477d4,#12519f)}.btn.danger{border-color:#ff6a7666;background:#7c2635}.btn.good{border-color:#36d8ad66;background:#116b56}.btn.full{width:100%}.row{display:flex;gap:8px}.row>*{flex:1}.tabs{display:flex;gap:6px;margin:10px 0}.tab{flex:1;min-height:42px;border:1px solid var(--line);border-radius:10px;background:#101d2a;color:#abc0cf}.tab.active{border-color:#2f9be8;background:#1462ae;color:white}.search{margin-bottom:10px}.plate-card{width:100%;margin:0 0 8px;padding:13px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(130deg,#122638,#0d1924);text-align:left}.plate-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.plate-number{font-size:20px;font-weight:900;letter-spacing:.08em}.badge{padding:4px 7px;border-radius:999px;background:#154c50;color:#7effde;font-size:10px}.badge.warn{background:#58232b;color:#ffabb0}.plate-card small{display:block;margin-top:6px;color:var(--muted);font-size:11px}.empty{padding:28px 10px;color:var(--muted);text-align:center}.setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 1px;border-bottom:1px solid #263c4d}.setting-row:last-child{border-bottom:0}.setting-row small{display:block;margin-top:4px;color:var(--muted);font-size:11px;line-height:1.45}.switch{appearance:none;position:relative;width:46px;height:27px;flex:none;border:1px solid #42576b;border-radius:99px;background:#263849}.switch:checked{border-color:#2ebeda;background:#0f89a4}.switch:before{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#d7e3ec;transition:.2s}.switch:checked:before{left:22px;background:white}.bottom-nav{position:fixed;z-index:8;right:0;bottom:0;left:0;display:flex;justify-content:space-around;padding:7px 4px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #25445a;background:#08111df2;backdrop-filter:blur(14px)}.nav-btn{min-width:62px;border:0;background:none;color:#91a9bb;font-size:10px}.nav-btn b{display:block;margin-bottom:3px;font-size:18px}.nav-btn.active{color:#73eaff}.modal{position:fixed;z-index:20;inset:0;display:none;align-items:flex-end;justify-content:center;background:#0009}.modal.show{display:flex}.sheet{width:min(100%,560px);max-height:82svh;overflow:auto;padding:18px 16px calc(20px + env(safe-area-inset-bottom));border:1px solid #2b4b61;border-radius:20px 20px 0 0;background:#0d1b29;box-shadow:0 -12px 40px #0008}.sheet-head{display:flex;justify-content:space-between;align-items:center}.sheet h2{margin:0;font-size:22px}.close-sheet{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:#14283a;font-size:20px}.detail-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:13px 0}.detail-stat div{padding:10px 6px;border:1px solid #29485d;border-radius:10px;background:#102235;text-align:center}.detail-stat small{display:block;color:var(--muted);font-size:10px}.detail-stat strong{display:block;margin-top:4px;color:var(--cyan);font-size:14px}.history-item{padding:11px 0;border-bottom:1px solid #233a4d;font-size:12px}.history-item small{display:block;margin-top:4px;color:var(--muted)}.record-photo{display:block;width:100%;max-height:190px;object-fit:cover;margin-top:8px;border-radius:9px}.toast{position:fixed;z-index:30;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));max-width:90%;transform:translate(-50%,15px);padding:11px 15px;border:1px solid #48d7f277;border-radius:11px;background:#10283a;color:#eafaff;font-size:12px;opacity:0;pointer-events:none;transition:.2s}.toast.show{transform:translate(-50%,0);opacity:1}.footnote{margin:12px 3px;color:#8199aa;font-size:10px;line-height:1.6}.hide{display:none!important}
+.detection-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.person-status{position:absolute;left:10px;bottom:10px;padding:7px 10px;border:1px solid #48d7f277;border-radius:999px;background:#08111de8;color:#a9f3ff;font-size:11px}</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="brand-mark">⌁</div><div><h1>車牌巡邏存證</h1><small>PLATE PATROL · LOCAL RECORD</small></div></div>
+  <div class="count-pill" id="totalCount">0 筆存證</div>
 </header>
-
 <main>
-  <section id="page-scan" class="page active">
-    <div class="camera-box">
-      <video id="video" autoplay playsinline muted></video>
-      <div id="cameraPlaceholder">
-        <div style="font-size:42px">📷</div>
-        <p>尚未開啟相機</p>
-        <small>按下方按鈕啟動後鏡頭</small>
-      </div>
-      <div class="scan-frame"></div>
-      <div class="camera-status" id="cameraStatus">相機尚未啟動</div>
+  <section class="page active" id="page-scan">
+    <div class="eyebrow">LIVE SCANNER</div><h2 class="section-title">車牌掃描</h2>
+    <div class="camera-card" id="cameraCard">
+      <video id="video" autoplay playsinline muted></video><canvas class="detection-overlay" id="detectionOverlay"></canvas><img id="photoPreview" class="preview" alt="拍攝影像">
+      <div class="camera-empty" id="cameraEmpty"><div class="lens">◎</div><strong>相機尚未開啟</strong><small>把車牌對準藍色大框，程式會自動辨識</small></div>
+      <div class="scan-frame"></div><div class="camera-status" id="cameraStatus">相機關閉</div><div class="person-status" id="personStatus">人物／狗偵測待機</div><div class="camera-hint">框線約佔畫面六成</div>
     </div>
-
-    <div class="info-panel">
-      <div class="info-row">
-        <span>目前時間</span>
-        <strong id="clock">--:--:--</strong>
+    <div class="panel">
+      <div class="metadata"><div class="meta"><small>拍攝時間</small><strong id="clock">--</strong></div><div class="meta"><small>GPS 位置</small><strong id="gps">尚未取得</strong></div></div>
+      <label class="label" for="livePlate">即時辨識車牌</label>
+      <div class="input plate-input" id="livePlate">等待自動掃描</div>
+      <div class="status" id="ocrStatus">按一次開始後，會自動辨識並存下照片與車牌</div>
+      <div class="actions">
+        <button class="action blue" id="openCamera">◎<span>開始自動掃描</span></button>
+        <button class="action orange" id="closeCamera">Ⅱ<span>暫停掃描</span></button>
       </div>
-      <div class="info-row">
-        <span>GPS 位置</span>
-        <strong id="gps">尚未取得</strong>
-      </div>
-
-      <label for="plateInput">車牌號碼</label>
-      <input id="plateInput" type="text"
-        placeholder="例如 ABC-1234"
-        autocomplete="off">
-
-      <div class="button-grid">
-        <button id="btnOpenCam">開啟相機</button>
-        <button id="btnCloseCam">關閉相機</button>
-        <button id="btnCapture">拍攝辨識</button>
-        <button id="btnChoosePhoto">選擇照片</button>
-      </div>
-
-      <input id="photoInput" type="file"
-        accept="image/*" capture="environment"
-        hidden>
-
-      <p id="ocrStatus">等待拍攝或輸入車牌</p>
-
-      <label for="noteInput">備註</label>
-      <input id="noteInput" type="text"
-        placeholder="可輸入地點或其他備註">
-
-      <button id="btnSave" class="primary">
-        儲存車牌紀錄
-      </button>
-
-      <div id="alertBox"></div>
+      <div id="alertMessage" class="status"></div>
     </div>
+    <div class="footnote">車牌辨識可能因反光、模糊或斜角而出錯。程式會自動存檔；請到「車牌明細」查看照片與車牌，必要時按「更正車牌」。</div>
   </section>
-
-  <section id="page-records" class="page">
-    <h2>巡邏紀錄</h2>
-    <input id="searchInput" type="search"
-      placeholder="搜尋車牌號碼">
-    <div id="recordList"></div>
-    <button id="btnExport">匯出紀錄備份</button>
+  <section class="page" id="page-plates">
+    <div class="eyebrow">PLATE DIRECTORY</div><h2 class="section-title">車牌明細表</h2>
+    <input class="input search" id="plateSearch" placeholder="搜尋車牌">
+    <div id="plateList"></div>
   </section>
-
-  <section id="page-blacklist" class="page">
-    <h2>黑名單管理</h2>
-    <div class="info-panel">
-      <label for="blackInput">新增黑名單車牌</label>
-      <input id="blackInput" type="text"
-        placeholder="例如 ABC-1234">
-      <button id="btnAddBlack" class="primary">
-        加入黑名單
-      </button>
-    </div>
+  <section class="page" id="page-blacklist">
+    <div class="eyebrow">ALERT LIST</div><h2 class="section-title">黑名單</h2>
+    <div class="panel"><label class="label" for="blackInput">新增要注意的車牌</label><div class="row"><input class="input" id="blackInput" placeholder="ABC-1234"><button class="btn primary" id="addBlack">新增</button></div></div>
     <div id="blackList"></div>
   </section>
-
-  <section id="page-settings" class="page">
-    <h2>系統設定</h2>
-    <div class="info-panel">
-      <label>
-        <input id="vibrateToggle" type="checkbox" checked>
-        黑名單警示震動
-      </label>
-      <hr>
-      <p>資料儲存方式：本機瀏覽器</p>
-      <p>辨識方式：拍攝照片後進行 OCR 辨識</p>
-      <p>使用提醒：請定期匯出備份，避免清除瀏覽器資料造成紀錄遺失。</p>
+  <section class="page" id="page-settings">
+    <div class="eyebrow">PREFERENCES</div><h2 class="section-title">設定與備份</h2>
+    <div class="panel">
+      <div class="setting-row"><div><strong>語音提醒</strong><small>辨識到車牌、重複車牌或黑名單時朗讀提醒</small></div><input class="switch" id="voiceToggle" type="checkbox"></div>
+      <div class="setting-row"><div><strong>黑名單震動</strong><small>裝置支援震動時提醒（iPhone Safari 可能不支援）</small></div><input class="switch" id="vibrateToggle" type="checkbox" checked></div>
+      <div class="setting-row"><div><strong>資料保存</strong><small>紀錄保存在這台裝置的瀏覽器；定期匯出備份</small></div><span>本機</span></div>
+      <div class="setting-row"><div><strong>自動辨識與離線</strong><small>車牌會自動辨識並存檔；OCR 程式需要網路載入。沒有網路時無法自動掃描。</small></div><span>OCR</span></div>
     </div>
+    <div class="row"><button class="btn good" id="exportBtn">匯出備份</button><button class="btn" id="importBtn">匯入備份</button><input id="importFile" type="file" accept="application/json" hidden></div>
+    <p class="footnote">只標記目標車輛附近的人物或狗，不辨識身分；車牌與人物偵測需要網路載入模型。辨識可能有誤，請查看存證照片。</p>
   </section>
 </main>
-
-<nav class="bottom-nav">
-  <button class="nav-btn active" data-page="scan">掃描</button>
-  <button class="nav-btn" data-page="records">紀錄</button>
-  <button class="nav-btn" data-page="blacklist">黑名單</button>
-  <button class="nav-btn" data-page="settings">設定</button>
-</nav><script>
-const $ = id => document.getElementById(id);
-
-let stream = null;
-let currentPhoto = '';
-let records = JSON.parse(localStorage.getItem('patrol_records') || '[]');
-let blacklist = JSON.parse(localStorage.getItem('patrol_blacklist') || '[]');
-
-function saveData() {
-  localStorage.setItem('patrol_records', JSON.stringify(records));
-  localStorage.setItem('patrol_blacklist', JSON.stringify(blacklist));
-  updateCount();
+<nav class="bottom-nav"><button class="nav-btn active" data-page="scan"><b>⌕</b>掃描</button><button class="nav-btn" data-page="plates"><b>▤</b>車牌明細</button><button class="nav-btn" data-page="blacklist"><b>⚑</b>黑名單</button><button class="nav-btn" data-page="settings"><b>⚙</b>設定</button></nav>
+<div class="modal" id="detailModal"><div class="sheet"><div class="sheet-head"><h2 id="detailPlate">車牌明細</h2><button class="close-sheet" id="closeDetail">×</button></div><div class="detail-stat"><div><small>經過次數</small><strong id="detailCount">0</strong></div><div><small>最近時間</small><strong id="detailLatest">—</strong></div><div><small>狀態</small><strong id="detailFlag">一般</strong></div></div><div id="historyList"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const STORE_KEY='plate_patrol_final_v2';
+let data=loadData(),stream=null,ocrWorker=null,personModel=null,autoScanning=false,scanBusy=false,scanTimer=null,detectedSubjects=[],nearBoxes=[],lastPersonCheck=0;
+let gpsText='尚未取得',gpsWatch=null,pendingPlate='',pendingHits=0,lastSavedAt=new Map(),toastTimer;
+const MAX_RECORDS=40;
+function loadData(){try{let raw=localStorage.getItem(STORE_KEY)||localStorage.getItem('plate_patrol_final_v1');let x=raw?JSON.parse(raw):null;if(!x)x={records:JSON.parse(localStorage.getItem('patrol_records')||'[]'),blacklist:JSON.parse(localStorage.getItem('patrol_blacklist')||'[]')};return{records:Array.isArray(x.records)?x.records:[],blacklist:Array.isArray(x.blacklist)?x.blacklist:[],voice:!!x.voice,vibrate:x.vibrate!==false}}catch{return{records:[],blacklist:[],voice:false,vibrate:true}}}
+function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify(data));renderCounts();return true}catch{toast('手機儲存空間不足，請匯出備份後再試');return false}}
+function clean(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
+function plateFormat(v){const p=clean(v);if(p.length===7)return p.slice(0,3)+'-'+p.slice(3);if(p.length===6)return p.slice(0,2)+'-'+p.slice(2);return p}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
+function speak(msg){if(!data.voice||!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='zh-TW';speechSynthesis.speak(u)}
+function renderCounts(){$('totalCount').textContent=data.records.length+' 筆存證'}
+function showPage(name){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+name));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.page===name));if(name==='plates')renderPlates();if(name==='blacklist')renderBlacklist()}
+document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+function updateClock(){$('clock').textContent=new Date().toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}
+setInterval(updateClock,1000);updateClock();
+function startGPS(){if(!navigator.geolocation){gpsText='無法取得';$('gps').textContent=gpsText;return}gpsText='定位中…';$('gps').textContent=gpsText;if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);gpsWatch=navigator.geolocation.watchPosition(p=>{gpsText=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);$('gps').textContent=gpsText},()=>{gpsText='無法取得';$('gps').textContent=gpsText},{enableHighAccuracy:true,timeout:12000,maximumAge:5000})}
+async function openCamera(){
+ if(autoScanning)return;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('相機不支援');
+  if(!stream){stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});$('video').srcObject=stream}
+  $('cameraEmpty').classList.add('hide');$('video').classList.remove('hide');$('cameraStatus').textContent='正在啟動自動掃描';startGPS();
+  if(!window.Tesseract)throw Error('車牌辨識程式未載入，請連接網路重試');
+  if(!ocrWorker){$('ocrStatus').textContent='正在載入車牌辨識…';ocrWorker=await Tesseract.createWorker('eng',1);await ocrWorker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-',tessedit_pageseg_mode:'7'})}
+  if(!window.cocoSsd)throw Error('人物偵測程式未載入，請連接網路重試');
+  if(!personModel){$('personStatus').textContent='正在載入人物偵測…';personModel=await cocoSsd.load({base:'lite_mobilenet_v2'})}
+  autoScanning=true;pendingPlate='';pendingHits=0;lastPersonCheck=0;$('cameraStatus').textContent='車牌與車旁人物自動掃描中';$('personStatus').textContent='只偵測掃描車輛附近';$('ocrStatus').textContent='車牌辨識兩次後自動存下照片、時間與位置';$('livePlate').textContent='正在尋找車牌…';autoScanLoop()
+ }catch(e){autoScanning=false;$('cameraStatus').textContent='自動掃描未啟動';$('ocrStatus').textContent=e.message||'無法啟動自動辨識';$('ocrStatus').className='status warn';if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('video').srcObject=null;$('video').classList.add('hide');$('cameraEmpty').classList.remove('hide');toast('請確認網路、HTTPS 網址與相機權限')}
 }
-
-function updateCount() {
-  $('recordCount').textContent = records.length + ' 筆';
+function closeCamera(){autoScanning=false;scanBusy=false;clearTimeout(scanTimer);scanTimer=null;if(gpsWatch!==null){navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('video').srcObject=null;$('video').classList.add('hide');$('cameraEmpty').classList.remove('hide');$('cameraStatus').textContent='相機已關閉';$('personStatus').textContent='人物／狗偵測待機';$('livePlate').textContent='等待自動掃描';$('ocrStatus').textContent='按「開始自動掃描」後會自動辨識並存檔';$('ocrStatus').className='status';const c=$('detectionOverlay');c.getContext('2d').clearRect(0,0,c.width,c.height)}
+$('openCamera').addEventListener('click',openCamera);$('closeCamera').addEventListener('click',closeCamera);
+function scannerSourceRect(){
+ const v=$('video'),box=$('cameraCard'),frame=box.querySelector('.scan-frame');if(!v.videoWidth||!v.videoHeight)return null;
+ const b=box.getBoundingClientRect(),f=frame.getBoundingClientRect(),scale=Math.max(b.width/v.videoWidth,b.height/v.videoHeight),rw=v.videoWidth*scale,rh=v.videoHeight*scale,ox=(rw-b.width)/2,oy=(rh-b.height)/2;
+ let x=(f.left-b.left+ox)/scale,y=(f.top-b.top+oy)/scale,w=f.width/scale,h=f.height/scale;x=Math.max(0,Math.min(v.videoWidth-1,x));y=Math.max(0,Math.min(v.videoHeight-1,y));w=Math.max(1,Math.min(w,v.videoWidth-x));h=Math.max(1,Math.min(h,v.videoHeight-y));return{x,y,w,h}
 }
-
-function cleanPlate(value) {
-  return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+function scannerCrop(){const v=$('video'),r=scannerSourceRect();if(!r)return null;const c=document.createElement('canvas');c.width=Math.round(r.w*2);c.height=Math.round(r.h*2);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.25)';x.drawImage(v,r.x,r.y,r.w,r.h,0,0,c.width,c.height);x.filter='none';return c}
+function boxesOverlap(a,b){return a[0]<b.x+b.w&&a[0]+a[2]>b.x&&a[1]<b.y+b.h&&a[1]+a[3]>b.y}
+function drawNearbyBoxes(){const c=$('detectionOverlay'),v=$('video'),b=$('cameraCard').getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.round(b.width*d);c.height=Math.round(b.height*d);const x=c.getContext('2d');x.scale(d,d);if(!v.videoWidth)return;const scale=Math.max(b.width/v.videoWidth,b.height/v.videoHeight),ox=(v.videoWidth*scale-b.width)/2,oy=(v.videoHeight*scale-b.height)/2;nearBoxes.forEach(o=>{const q=o.bbox,left=q[0]*scale-ox,top=q[1]*scale-oy,w=q[2]*scale,h=q[3]*scale;x.strokeStyle=o.class==='person'?'#44e8ff':'#ffbb56';x.lineWidth=2;x.strokeRect(left,top,w,h);x.fillStyle=o.class==='person'?'#0a879ddd':'#9b581ddd';x.font='bold 12px sans-serif';x.fillText(o.class==='person'?'車旁人物':'車旁狗',left,Math.max(13,top-4))})}
+async function detectNearCar(){
+ if(!personModel||!stream)return[];const v=$('video'),pred=await personModel.detect(v,20,.45),z0=scannerSourceRect();if(!z0)return[];const zone={x:z0.x,y:z0.y,w:z0.w,h:z0.h},cars=pred.filter(p=>['car','truck','bus'].includes(p.class)&&boxesOverlap(p.bbox,zone)).sort((a,b)=>b.bbox[2]*b.bbox[3]-a.bbox[2]*a.bbox[3]);
+ if(!cars.length){nearBoxes=[];detectedSubjects=[];$('personStatus').textContent='掃描框內未確認車輛；忽略遠處人物';drawNearbyBoxes();return[]}
+ const q=cars[0].bbox,near={x:Math.max(0,q[0]-q[2]*.55),y:Math.max(0,q[1]-q[3]*.35),w:q[2]*2.1,h:q[3]*1.7};nearBoxes=pred.filter(p=>['person','dog'].includes(p.class)&&boxesOverlap(p.bbox,near));detectedSubjects=[...new Set(nearBoxes.map(p=>p.class==='person'?'人物':'狗'))];drawNearbyBoxes();$('personStatus').textContent=detectedSubjects.length?'車旁偵測到：'+detectedSubjects.join('、'):'目標車輛旁未偵測到人物或狗';return detectedSubjects
 }
-
-function formatPlate(value) {
-  const p = cleanPlate(value);
-  if (p.length === 7) return p.slice(0,3) + '-' + p.slice(3);
-  if (p.length === 6) return p.slice(0,2) + '-' + p.slice(2);
-  return p;
+function rotateCanvas(src,deg){const r=deg*Math.PI/180,w=Math.ceil(Math.abs(src.width*Math.cos(r))+Math.abs(src.height*Math.sin(r))),h=Math.ceil(Math.abs(src.height*Math.cos(r))+Math.abs(src.width*Math.sin(r))),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.translate(w/2,h/2);x.rotate(r);x.drawImage(src,-src.width/2,-src.height/2);return c}
+function findCandidate(text){const matches=(text||'').toUpperCase().match(/[A-Z]{2,3}[\s-]?[0-9]{3,4}/g)||[];return matches.length?plateFormat(matches[0]):''}
+async function readCandidate(crop){
+ for(const angle of [0,-8,8]){
+  const image=angle?rotateCanvas(crop,angle):crop,res=await ocrWorker.recognize(image),plate=findCandidate(res.data.text);
+  if(plate&&(res.data.confidence||0)>=25)return{plate,confidence:res.data.confidence||0}
+ }
+ return null
 }
-
-function showPage(name) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  $('page-' + name).classList.add('active');
-  document.querySelector('[data-page="' + name + '"]').classList.add('active');
-  if (name === 'records') renderRecords();
-  if (name === 'blacklist') renderBlacklist();
+function savePhoto(){const v=$('video');if(!v.videoWidth)return'';const scale=Math.min(1,800/v.videoWidth),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.43)}
+function autoSavePlate(plate,confidence){
+ const same=data.records.filter(r=>clean(r.plate)===clean(plate)).length,black=data.blacklist.includes(clean(plate)),now=new Date(),entry={id:Date.now()+Math.random(),plate,time:now.toISOString(),gps:gpsText,note:'',photo:savePhoto(),duplicate:same>0,isBlack:black,confidence:Math.round(confidence),automatic:true,subjects:detectedSubjects.slice()};
+ const old=data.records;data.records=[entry,...old].slice(0,MAX_RECORDS);if(!persist()){data.records=old;return false}lastSavedAt.set(clean(plate),Date.now());$('livePlate').textContent=plate;
+ if(black){alertPlate(plate,'黑名單車牌');speak('注意，黑名單車牌 '+plate);toast('黑名單車牌，已自動存證')}else if(same){alertPlate(plate,'重複車牌，第 '+(same+1)+' 次');speak('重複車牌 '+plate);toast('重複車牌，已自動存證')}else{speak('已記錄車牌 '+plate);toast('已自動存證 '+plate)}return true
 }
-
-document.querySelectorAll('.nav-btn').forEach(btn => {
-  btn.addEventListener('click', () => showPage(btn.dataset.page));
-});
-
-function updateClock() {
-  $('clock').textContent = new Date().toLocaleString('zh-TW', {
-    hour12: false
-  });
+async function autoScanLoop(){
+ if(!autoScanning||scanBusy||!stream)return;scanBusy=true;
+ try{const crop=scannerCrop();if(!crop)throw Error('相機畫面尚未準備好');if(Date.now()-lastPersonCheck>2500){await detectNearCar();lastPersonCheck=Date.now()}const result=await readCandidate(crop);if(!autoScanning)return;
+  if(!result){pendingPlate='';pendingHits=0;$('livePlate').textContent='正在尋找車牌…';$('ocrStatus').textContent='把車牌放在藍色大框內，會自動辨識';$('ocrStatus').className='status'}
+  else{const p=result.plate;$('livePlate').textContent=p;if(p===pendingPlate)pendingHits++;else{pendingPlate=p;pendingHits=1}$('ocrStatus').textContent='偵測到 '+p+'，正在再次確認 '+Math.min(pendingHits,2)+'/2';if(pendingHits>=2){const recent=data.records.find(r=>clean(r.plate)===clean(p)),last=lastSavedAt.get(clean(p))||((recent&&Date.now()-new Date(recent.time).getTime()<45000)?Date.now():0);if(Date.now()-last>45000)autoSavePlate(p,result.confidence);else $('ocrStatus').textContent=p+' 已存過，避免同一畫面重複存檔';pendingHits=0;pendingPlate=''}}
+ }catch(e){$('ocrStatus').textContent='自動辨識暫停：'+(e.message||'請重試');$('ocrStatus').className='status warn'}finally{scanBusy=false;if(autoScanning)scanTimer=setTimeout(autoScanLoop,900)}
 }
-setInterval(updateClock, 1000);
-updateClock();
-
-function getGPS() {
-  if (!navigator.geolocation) {
-    $('gps').textContent = '裝置不支援';
-    return;
-  }
-  $('gps').textContent = '定位中…';
-  navigator.geolocation.getCurrentPosition(
-    pos => {
-      $('gps').textContent =
-        pos.coords.latitude.toFixed(5) + ', ' +
-        pos.coords.longitude.toFixed(5);
-    },
-    () => $('gps').textContent = '無法取得位置',
-    { enableHighAccuracy: true, timeout: 10000 }
-  );
+function alertPlate(p,msg){$('alertMessage').textContent='⚠ '+msg+'：'+p;$('alertMessage').className='status bad';if(data.vibrate&&navigator.vibrate)navigator.vibrate([250,120,250])}
+function groupRecords(){const map=new Map();data.records.forEach(r=>{const k=clean(r.plate);if(!map.has(k))map.set(k,[]);map.get(k).push(r)});return map}
+function renderPlates(){const box=$('plateList'),q=clean($('plateSearch').value),groups=[...groupRecords().entries()].filter(([k])=>k.includes(q));box.innerHTML='';if(!groups.length){box.innerHTML='<div class="panel empty">還沒有車牌紀錄</div>';return}groups.forEach(([k,items])=>{const latest=items[0],black=data.blacklist.includes(k),b=document.createElement('button');b.className='plate-card';b.innerHTML='<div class="plate-card-head"><span class="plate-number"></span><span class="badge"></span></div><small></small>';b.querySelector('.plate-number').textContent=plateFormat(k);b.querySelector('.badge').textContent=black?'黑名單':'經過 '+items.length+' 次';if(black)b.querySelector('.badge').classList.add('warn');b.querySelector('small').textContent='最近：'+new Date(latest.time).toLocaleString('zh-TW')+' · '+(latest.gps||'位置無資料');b.onclick=()=>showDetail(k);box.appendChild(b)})}
+$('plateSearch').addEventListener('input',renderPlates);
+function showDetail(key){
+ const items=groupRecords().get(key)||[];$('detailPlate').textContent=plateFormat(key);$('detailCount').textContent=items.length+' 次';$('detailLatest').textContent=items[0]?new Date(items[0].time).toLocaleDateString('zh-TW'):'—';$('detailFlag').textContent=data.blacklist.includes(key)?'黑名單':'一般';$('detailFlag').style.color=data.blacklist.includes(key)?'#ff7785':'#48d7f2';const list=$('historyList');list.innerHTML='';
+ items.forEach(r=>{const e=document.createElement('div');e.className='history-item';const d=document.createElement('strong');d.textContent=new Date(r.time).toLocaleString('zh-TW');const s=document.createElement('small');s.textContent='位置：'+(r.gps||'無')+(r.note?' · 備註：'+r.note:'')+(r.duplicate?' · 重複車牌':'')+(r.subjects&&r.subjects.length?' · 車旁偵測：'+r.subjects.join('、'):'');e.append(d,s);
+  if(r.photo){const im=document.createElement('img');im.className='record-photo';im.src=r.photo;im.alt='存證照片';e.appendChild(im)}
+  const edit=document.createElement('button');edit.className='btn';edit.textContent='更正車牌';edit.style.margin='8px 6px 0 0';edit.onclick=()=>{const input=prompt('請輸入正確車牌號碼',r.plate);if(input===null)return;const next=plateFormat(input);if(clean(next).length<5){toast('車牌號碼太短，沒有修改');return}r.plate=next;r.isBlack=data.blacklist.includes(clean(next));r.duplicate=data.records.some(x=>x.id!==r.id&&clean(x.plate)===clean(next));if(persist()){renderPlates();showDetail(clean(next));toast('車牌已更正')}};e.appendChild(edit);
+  const del=document.createElement('button');del.className='btn';del.textContent='刪除此筆';del.onclick=()=>{if(confirm('確定刪除這筆存證？')){data.records=data.records.filter(x=>x.id!==r.id);persist();renderPlates();showDetail(key)}};e.appendChild(del);list.appendChild(e)
+ });$('detailModal').classList.add('show')
 }
-
-async function openCamera() {
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode: { ideal: 'environment' },
-        width: { ideal: 1280 },
-        height: { ideal: 720 }
-      }
-    });
-    $('video').srcObject = stream;
-    $('video').style.display = 'block';
-    $('cameraPlaceholder').style.display = 'none';
-    $('cameraStatus').textContent = '後鏡頭已啟動';
-    getGPS();
-  } catch (err) {
-    alert('無法開啟相機。請確認使用 HTTPS 網址，並允許 Safari 使用相機。');
-    $('cameraStatus').textContent = '相機啟動失敗';
-  }
-}
-
-function closeCamera() {
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop());
-    stream = null;
-  }
-  $('video').srcObject = null;
-  $('video').style.display = 'none';
-  $('cameraPlaceholder').style.display = 'block';
-  $('cameraStatus').textContent = '相機已關閉';
-}
-
-$('btnOpenCam').addEventListener('click', openCamera);
-$('btnCloseCam').addEventListener('click', closeCamera);
-
-function capturePhoto() {
-  const video = $('video');
-  if (!stream || !video.videoWidth) {
-    alert('請先開啟相機。');
-    return null;
-  }
-  const canvas = document.createElement('canvas');
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  canvas.getContext('2d').drawImage(video, 0, 0);
-  return canvas.toDataURL('image/jpeg', 0.65);
-}
-
-async function recognizePhoto(imageData) {
-  if (!window.Tesseract) {
-    $('ocrStatus').textContent = '辨識程式載入失敗，請檢查網路';
-    return;
-  }
-  $('ocrStatus').textContent = '正在辨識車牌…';
-  try {
-    const result = await Tesseract.recognize(imageData, 'eng', {
-      logger: m => {
-        if (m.status === 'recognizing text') {
-          $('ocrStatus').textContent =
-            '辨識中 ' + Math.round((m.progress || 0) * 100) + '%';
-        }
-      }
-    });
-    const text = result.data.text || '';
-    const matches = text.toUpperCase().match(/[A-Z0-9-]{5,8}/g) || [];
-    if (matches.length) {
-      $('plateInput').value = formatPlate(matches[0]);
-      $('ocrStatus').textContent = '辨識完成，請核對車牌是否正確';
-    } else {
-      $('ocrStatus').textContent = '未辨識到車牌，請手動輸入';
-    }
-  } catch (err) {
-    $('ocrStatus').textContent = '辨識失敗，請手動輸入';
-  }
-}
-
-$('btnCapture').addEventListener('click', async () => {
-  const photo = capturePhoto();
-  if (!photo) return;
-  currentPhoto = photo;
-  await recognizePhoto(photo);
-});
-
-$('btnChoosePhoto').addEventListener('click', () => $('photoInput').click());
-
-$('photoInput').addEventListener('change', async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async () => {
-    currentPhoto = reader.result;
-    await recognizePhoto(currentPhoto);
-  };
-  reader.readAsDataURL(file);
-});
-
-function checkBlacklist(plate) {
-  const found = blacklist.includes(cleanPlate(plate));
-  if (found) {
-    $('alertBox').textContent = '⚠️ 黑名單警示：' + formatPlate(plate);
-    $('alertBox').style.color = '#ff5252';
-    if ($('vibrateToggle').checked && navigator.vibrate) {
-      navigator.vibrate([300, 150, 300]);
-    }
-  } else {
-    $('alertBox').textContent = '';
-  }
-  return found;
-}
-
-$('plateInput').addEventListener('input', () => {
-  const value = $('plateInput').value;
-  if (value.trim()) checkBlacklist(value);
-});
-
-$('btnSave').addEventListener('click', () => {
-  const raw = $('plateInput').value.trim();
-  if (!raw) {
-    alert('請先輸入或辨識車牌號碼。');
-    return;
-  }
-  const plate = formatPlate(raw);
-  const now = new Date();
-  const duplicate = records.some(r =>
-    cleanPlate(r.plate) === cleanPlate(plate) &&
-    now.getTime() - new Date(r.time).getTime() < 60000
-  );
-  const isBlack = checkBlacklist(plate);
-
-  records.unshift({
-    id: Date.now(),
-    plate,
-    time: now.toISOString(),
-    gps: $('gps').textContent,
-    note: $('noteInput').value.trim(),
-    photo: currentPhoto,
-    duplicate,
-    isBlack
-  });
-
-  records = records.slice(0, 100);
-  try {
-    saveData();
-  } catch (err) {
-    records.shift();
-    alert('手機儲存空間不足，請先匯出備份或刪除舊紀錄。');
-    return;
-  }
-
-  alert(isBlack ? '黑名單車牌已存證！' :
-    duplicate ? '一分鐘內重複車牌，已標記並存證。' : '車牌紀錄已儲存。');
-
-  $('plateInput').value = '';
-  $('noteInput').value = '';
-  currentPhoto = '';
-});
-
-function renderRecords() {
-  const keyword = cleanPlate($('searchInput').value || '');
-  const list = records.filter(r =>
-    cleanPlate(r.plate).includes(keyword)
-  );
-  $('recordList').innerHTML = '';
-
-  if (!list.length) {
-    $('recordList').textContent = '目前沒有紀錄';
-    return;
-  }
-
-  list.forEach(r => {
-    const item = document.createElement('article');
-    item.className = 'record-item';
-
-    const title = document.createElement('strong');
-    title.textContent = r.plate +
-      (r.isBlack ? ' ⚠️黑名單' : '') +
-      (r.duplicate ? ' 🔁重複' : '');
-
-    const detail = document.createElement('p');
-    detail.textContent =
-      new Date(r.time).toLocaleString('zh-TW') +
-      '｜GPS：' + (r.gps || '無') +
-      (r.note ? '｜備註：' + r.note : '');
-
-    item.append(title, detail);
-
-    if (r.photo) {
-      const img = document.createElement('img');
-      img.src = r.photo;
-      img.className = 'record-photo';
-      img.alt = '存證照片';
-      item.appendChild(img);
-    }
-
-    const del = document.createElement('button');
-    del.textContent = '刪除此紀錄';
-    del.addEventListener('click', () => {
-      if (!confirm('確定刪除此筆紀錄？')) return;
-      records = records.filter(x => x.id !== r.id);
-      saveData();
-      renderRecords();
-    });
-    item.appendChild(del);
-    $('recordList').appendChild(item);
-  });
-}
-
-$('searchInput').addEventListener('input', renderRecords);
-
-function renderBlacklist() {
-  $('blackList').innerHTML = '';
-  if (!blacklist.length) {
-    $('blackList').textContent = '目前沒有黑名單';
-    return;
-  }
-  blacklist.forEach(plate => {
-    const item = document.createElement('article');
-    item.className = 'record-item';
-    const name = document.createElement('strong');
-    name.textContent = formatPlate(plate);
-    const del = document.createElement('button');
-    del.textContent = '移除';
-    del.addEventListener('click', () => {
-      blacklist = blacklist.filter(x => x !== plate);
-      saveData();
-      renderBlacklist();
-    });
-    item.append(name, del);
-    $('blackList').appendChild(item);
-  });
-}
-
-$('btnAddBlack').addEventListener('click', () => {
-  const value = cleanPlate($('blackInput').value);
-  if (value.length < 5) {
-    alert('請輸入正確的車牌號碼。');
-    return;
-  }
-  if (!blacklist.includes(value)) blacklist.push(value);
-  $('blackInput').value = '';
-  saveData();
-  renderBlacklist();
-  alert('已加入黑名單。');
-});
-
-$('btnExport').addEventListener('click', () => {
-  const data = {
-    exportTime: new Date().toISOString(),
-    records,
-    blacklist
-  };
-  const blob = new Blob(
-    [JSON.stringify(data, null, 2)],
-    { type: 'application/json' }
-  );
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = '車牌巡邏存證備份.json';
-  a.click();
-  URL.revokeObjectURL(url);
-});
-
-updateCount();
-renderRecords();
-renderBlacklist();
+$('closeDetail').onclick=()=>$('detailModal').classList.remove('show');$('detailModal').onclick=e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('show')};
+function renderBlacklist(){const box=$('blackList');box.innerHTML='';if(!data.blacklist.length){box.innerHTML='<div class="panel empty">目前沒有黑名單車牌</div>';return}data.blacklist.forEach(k=>{const row=document.createElement('div');row.className='plate-card';row.style.display='flex';row.style.justifyContent='space-between';row.style.alignItems='center';const label=document.createElement('strong');label.textContent=plateFormat(k);const btn=document.createElement('button');btn.className='btn';btn.textContent='移除';btn.onclick=()=>{data.blacklist=data.blacklist.filter(x=>x!==k);persist();renderBlacklist()};row.append(label,btn);box.appendChild(row)})}
+$('addBlack').onclick=()=>{const p=clean($('blackInput').value);if(p.length<5){toast('請輸入完整車牌');return}if(!data.blacklist.includes(p))data.blacklist.push(p);$('blackInput').value='';persist();renderBlacklist();toast('已加入黑名單')};
+$('voiceToggle').checked=!!data.voice;$('vibrateToggle').checked=data.vibrate!==false;$('voiceToggle').onchange=()=>{data.voice=$('voiceToggle').checked;persist();if(data.voice)speak('語音提醒已開啟')};$('vibrateToggle').onchange=()=>{data.vibrate=$('vibrateToggle').checked;persist()};
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({exportTime:new Date().toISOString(),...data},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='車牌巡邏存證備份.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const x=JSON.parse(rd.result);if(!Array.isArray(x.records)||!Array.isArray(x.blacklist))throw Error();data.records=x.records.slice(0,MAX_RECORDS);data.blacklist=x.blacklist;persist();renderPlates();renderBlacklist();toast('備份已匯入')}catch{toast('檔案格式不正確')}};rd.readAsText(f);e.target.value=''};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&autoScanning)closeCamera()});
+renderCounts();renderPlates();renderBlacklist();
 </script>
 </body>
 </html>
