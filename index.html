@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>車牌巡邏存證</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+:root{--bg:#111827;--surface:#1f2937;--surface2:#374151;--text:#f9fafb;--muted:#9ca3af;--accent:#6366f1;--danger:#f87171;--success:#34d399}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:75px}
+button,input{font:inherit}
+.header{padding:16px;background:#111827;border-bottom:1px solid var(--surface2);display:flex;justify-content:space-between}
+.page{display:none;padding:16px;max-width:460px;margin:auto}
+.page.active{display:block}
+.btn{border:0;border-radius:12px;padding:13px 16px;font-weight:700}
+.primary{background:var(--accent);color:white;width:100%}
+.ghost{background:var(--surface);color:white;border:1px solid var(--surface2)}
+.danger{background:var(--danger);color:#190609}
+.success{background:var(--success);color:#06251a}
+.hero{background:linear-gradient(145deg,#1e1b4b,#312e81);border-radius:20px;padding:28px 20px;text-align:center;margin-bottom:16px}
+.hero h2{font-size:20px;margin-bottom:8px}
+.hero p{font-size:13px;color:#c7d2fe;margin-bottom:18px}
+.hero .primary{background:white;color:#312e81}
+.card{background:var(--surface);border:1px solid var(--surface2);border-radius:14px;padding:14px;margin-bottom:12px}
+.privacy{background:#14532d;border-radius:14px;padding:13px;margin-bottom:15px;font-size:13px;line-height:1.6;color:#bbf7d0}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
+.quick button{width:100%}
+.scan-view{display:none;position:fixed;inset:0;z-index:100;background:var(--bg);flex-direction:column}
+.scan-view.show{display:flex}
+.scan-top{flex:1;position:relative;background:#000;min-height:0}
+.scan-top video,.scan-top img{width:100%;height:100%;object-fit:cover}
+.scan-frame{position:absolute;left:8%;right:8%;top:50%;height:28%;transform:translateY(-50%);border:3px solid white;border-radius:10px;box-shadow:0 0 0 9999px #0005}
+.scan-close{position:absolute;top:15px;left:15px;border:0;border-radius:50%;width:42px;height:42px;background:#0009;color:white;font-size:20px}
+.scan-bottom{background:var(--surface);padding:13px;max-height:53vh;overflow:auto}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.info-item{background:var(--bg);border-radius:10px;padding:10px}
+.lbl{font-size:11px;color:var(--muted)}
+.val{font-size:14px;margin-top:4px}
+.plate-box{background:var(--bg);border:1px solid var(--surface2);border-radius:12px;padding:10px;margin-bottom:10px;text-align:center}
+.plate-box input{width:100%;font-size:26px;font-weight:800;text-align:center;letter-spacing:2px;background:transparent;border:0;color:white;outline:0}
+.hint{font-size:11px;color:var(--muted);margin-top:5px}
+.field{width:100%;background:var(--bg);border:1px solid var(--surface2);border-radius:10px;padding:12px;color:white;margin-bottom:9px}
+.scan-actions{display:flex;gap:8px}
+.scan-actions button{flex:1;padding:12px 5px;font-size:13px}
+.hidden{display:none!important}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#111827;border-top:1px solid var(--surface2);display:flex;justify-content:space-around;padding:10px 0}
+.nav button{background:none;border:0;color:var(--muted);font-size:12px;padding:5px}
+.nav button.active{color:#a5b4fc}
+.record{background:var(--surface);border:1px solid var(--surface2);border-radius:12px;padding:12px;margin-bottom:9px}
+.record b{font-size:18px}
+.record small{display:block;color:var(--muted);margin-top:5px}
+.search{width:100%;padding:12px;border-radius:10px;background:var(--surface);color:white;border:1px solid var(--surface2);margin-bottom:12px}
+.empty{text-align:center;color:var(--muted);padding:30px}
+.setting{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--surface2)}
+</style>
+</head><body>
+<header class="topbar">
+  <div>
+    <h1>車牌巡邏存證</h1>
+    <small>即時辨識・影像存證・本機保存</small>
+  </div>
+  <span id="recordCount">0 筆</span>
+</header>
+
+<main>
+  <section id="page-scan" class="page active">
+    <div class="camera-box">
+      <video id="video" autoplay playsinline muted></video>
+      <div id="cameraPlaceholder">
+        <div style="font-size:42px">📷</div>
+        <p>尚未開啟相機</p>
+        <small>按下方按鈕啟動後鏡頭</small>
+      </div>
+      <div class="scan-frame"></div>
+      <div class="camera-status" id="cameraStatus">相機尚未啟動</div>
+    </div>
+
+    <div class="info-panel">
+      <div class="info-row">
+        <span>目前時間</span>
+        <strong id="clock">--:--:--</strong>
+      </div>
+      <div class="info-row">
+        <span>GPS 位置</span>
+        <strong id="gps">尚未取得</strong>
+      </div>
+
+      <label for="plateInput">車牌號碼</label>
+      <input id="plateInput" type="text"
+        placeholder="例如 ABC-1234"
+        autocomplete="off">
+
+      <div class="button-grid">
+        <button id="btnOpenCam">開啟相機</button>
+        <button id="btnCloseCam">關閉相機</button>
+        <button id="btnCapture">拍攝辨識</button>
+        <button id="btnChoosePhoto">選擇照片</button>
+      </div>
+
+      <input id="photoInput" type="file"
+        accept="image/*" capture="environment"
+        hidden>
+
+      <p id="ocrStatus">等待拍攝或輸入車牌</p>
+
+      <label for="noteInput">備註</label>
+      <input id="noteInput" type="text"
+        placeholder="可輸入地點或其他備註">
+
+      <button id="btnSave" class="primary">
+        儲存車牌紀錄
+      </button>
+
+      <div id="alertBox"></div>
+    </div>
+  </section>
+
+  <section id="page-records" class="page">
+    <h2>巡邏紀錄</h2>
+    <input id="searchInput" type="search"
+      placeholder="搜尋車牌號碼">
+    <div id="recordList"></div>
+    <button id="btnExport">匯出紀錄備份</button>
+  </section>
+
+  <section id="page-blacklist" class="page">
+    <h2>黑名單管理</h2>
+    <div class="info-panel">
+      <label for="blackInput">新增黑名單車牌</label>
+      <input id="blackInput" type="text"
+        placeholder="例如 ABC-1234">
+      <button id="btnAddBlack" class="primary">
+        加入黑名單
+      </button>
+    </div>
+    <div id="blackList"></div>
+  </section>
+
+  <section id="page-settings" class="page">
+    <h2>系統設定</h2>
+    <div class="info-panel">
+      <label>
+        <input id="vibrateToggle" type="checkbox" checked>
+        黑名單警示震動
+      </label>
+      <hr>
+      <p>資料儲存方式：本機瀏覽器</p>
+      <p>辨識方式：拍攝照片後進行 OCR 辨識</p>
+      <p>使用提醒：請定期匯出備份，避免清除瀏覽器資料造成紀錄遺失。</p>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-page="scan">掃描</button>
+  <button class="nav-btn" data-page="records">紀錄</button>
+  <button class="nav-btn" data-page="blacklist">黑名單</button>
+  <button class="nav-btn" data-page="settings">設定</button>
+</nav><script>
+const $ = id => document.getElementById(id);
+
+let stream = null;
+let currentPhoto = '';
+let records = JSON.parse(localStorage.getItem('patrol_records') || '[]');
+let blacklist = JSON.parse(localStorage.getItem('patrol_blacklist') || '[]');
+
+function saveData() {
+  localStorage.setItem('patrol_records', JSON.stringify(records));
+  localStorage.setItem('patrol_blacklist', JSON.stringify(blacklist));
+  updateCount();
+}
+
+function updateCount() {
+  $('recordCount').textContent = records.length + ' 筆';
+}
+
+function cleanPlate(value) {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function formatPlate(value) {
+  const p = cleanPlate(value);
+  if (p.length === 7) return p.slice(0,3) + '-' + p.slice(3);
+  if (p.length === 6) return p.slice(0,2) + '-' + p.slice(2);
+  return p;
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  $('page-' + name).classList.add('active');
+  document.querySelector('[data-page="' + name + '"]').classList.add('active');
+  if (name === 'records') renderRecords();
+  if (name === 'blacklist') renderBlacklist();
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => showPage(btn.dataset.page));
+});
+
+function updateClock() {
+  $('clock').textContent = new Date().toLocaleString('zh-TW', {
+    hour12: false
+  });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function getGPS() {
+  if (!navigator.geolocation) {
+    $('gps').textContent = '裝置不支援';
+    return;
+  }
+  $('gps').textContent = '定位中…';
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      $('gps').textContent =
+        pos.coords.latitude.toFixed(5) + ', ' +
+        pos.coords.longitude.toFixed(5);
+    },
+    () => $('gps').textContent = '無法取得位置',
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+async function openCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      }
+    });
+    $('video').srcObject = stream;
+    $('video').style.display = 'block';
+    $('cameraPlaceholder').style.display = 'none';
+    $('cameraStatus').textContent = '後鏡頭已啟動';
+    getGPS();
+  } catch (err) {
+    alert('無法開啟相機。請確認使用 HTTPS 網址，並允許 Safari 使用相機。');
+    $('cameraStatus').textContent = '相機啟動失敗';
+  }
+}
+
+function closeCamera() {
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+  $('video').srcObject = null;
+  $('video').style.display = 'none';
+  $('cameraPlaceholder').style.display = 'block';
+  $('cameraStatus').textContent = '相機已關閉';
+}
+
+$('btnOpenCam').addEventListener('click', openCamera);
+$('btnCloseCam').addEventListener('click', closeCamera);
+
+function capturePhoto() {
+  const video = $('video');
+  if (!stream || !video.videoWidth) {
+    alert('請先開啟相機。');
+    return null;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  return canvas.toDataURL('image/jpeg', 0.65);
+}
+
+async function recognizePhoto(imageData) {
+  if (!window.Tesseract) {
+    $('ocrStatus').textContent = '辨識程式載入失敗，請檢查網路';
+    return;
+  }
+  $('ocrStatus').textContent = '正在辨識車牌…';
+  try {
+    const result = await Tesseract.recognize(imageData, 'eng', {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          $('ocrStatus').textContent =
+            '辨識中 ' + Math.round((m.progress || 0) * 100) + '%';
+        }
+      }
+    });
+    const text = result.data.text || '';
+    const matches = text.toUpperCase().match(/[A-Z0-9-]{5,8}/g) || [];
+    if (matches.length) {
+      $('plateInput').value = formatPlate(matches[0]);
+      $('ocrStatus').textContent = '辨識完成，請核對車牌是否正確';
+    } else {
+      $('ocrStatus').textContent = '未辨識到車牌，請手動輸入';
+    }
+  } catch (err) {
+    $('ocrStatus').textContent = '辨識失敗，請手動輸入';
+  }
+}
+
+$('btnCapture').addEventListener('click', async () => {
+  const photo = capturePhoto();
+  if (!photo) return;
+  currentPhoto = photo;
+  await recognizePhoto(photo);
+});
+
+$('btnChoosePhoto').addEventListener('click', () => $('photoInput').click());
+
+$('photoInput').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    currentPhoto = reader.result;
+    await recognizePhoto(currentPhoto);
+  };
+  reader.readAsDataURL(file);
+});
+
+function checkBlacklist(plate) {
+  const found = blacklist.includes(cleanPlate(plate));
+  if (found) {
+    $('alertBox').textContent = '⚠️ 黑名單警示：' + formatPlate(plate);
+    $('alertBox').style.color = '#ff5252';
+    if ($('vibrateToggle').checked && navigator.vibrate) {
+      navigator.vibrate([300, 150, 300]);
+    }
+  } else {
+    $('alertBox').textContent = '';
+  }
+  return found;
+}
+
+$('plateInput').addEventListener('input', () => {
+  const value = $('plateInput').value;
+  if (value.trim()) checkBlacklist(value);
+});
+
+$('btnSave').addEventListener('click', () => {
+  const raw = $('plateInput').value.trim();
+  if (!raw) {
+    alert('請先輸入或辨識車牌號碼。');
+    return;
+  }
+  const plate = formatPlate(raw);
+  const now = new Date();
+  const duplicate = records.some(r =>
+    cleanPlate(r.plate) === cleanPlate(plate) &&
+    now.getTime() - new Date(r.time).getTime() < 60000
+  );
+  const isBlack = checkBlacklist(plate);
+
+  records.unshift({
+    id: Date.now(),
+    plate,
+    time: now.toISOString(),
+    gps: $('gps').textContent,
+    note: $('noteInput').value.trim(),
+    photo: currentPhoto,
+    duplicate,
+    isBlack
+  });
+
+  records = records.slice(0, 100);
+  try {
+    saveData();
+  } catch (err) {
+    records.shift();
+    alert('手機儲存空間不足，請先匯出備份或刪除舊紀錄。');
+    return;
+  }
+
+  alert(isBlack ? '黑名單車牌已存證！' :
+    duplicate ? '一分鐘內重複車牌，已標記並存證。' : '車牌紀錄已儲存。');
+
+  $('plateInput').value = '';
+  $('noteInput').value = '';
+  currentPhoto = '';
+});
+
+function renderRecords() {
+  const keyword = cleanPlate($('searchInput').value || '');
+  const list = records.filter(r =>
+    cleanPlate(r.plate).includes(keyword)
+  );
+  $('recordList').innerHTML = '';
+
+  if (!list.length) {
+    $('recordList').textContent = '目前沒有紀錄';
+    return;
+  }
+
+  list.forEach(r => {
+    const item = document.createElement('article');
+    item.className = 'record-item';
+
+    const title = document.createElement('strong');
+    title.textContent = r.plate +
+      (r.isBlack ? ' ⚠️黑名單' : '') +
+      (r.duplicate ? ' 🔁重複' : '');
+
+    const detail = document.createElement('p');
+    detail.textContent =
+      new Date(r.time).toLocaleString('zh-TW') +
+      '｜GPS：' + (r.gps || '無') +
+      (r.note ? '｜備註：' + r.note : '');
+
+    item.append(title, detail);
+
+    if (r.photo) {
+      const img = document.createElement('img');
+      img.src = r.photo;
+      img.className = 'record-photo';
+      img.alt = '存證照片';
+      item.appendChild(img);
+    }
+
+    const del = document.createElement('button');
+    del.textContent = '刪除此紀錄';
+    del.addEventListener('click', () => {
+      if (!confirm('確定刪除此筆紀錄？')) return;
+      records = records.filter(x => x.id !== r.id);
+      saveData();
+      renderRecords();
+    });
+    item.appendChild(del);
+    $('recordList').appendChild(item);
+  });
+}
+
+$('searchInput').addEventListener('input', renderRecords);
+
+function renderBlacklist() {
+  $('blackList').innerHTML = '';
+  if (!blacklist.length) {
+    $('blackList').textContent = '目前沒有黑名單';
+    return;
+  }
+  blacklist.forEach(plate => {
+    const item = document.createElement('article');
+    item.className = 'record-item';
+    const name = document.createElement('strong');
+    name.textContent = formatPlate(plate);
+    const del = document.createElement('button');
+    del.textContent = '移除';
+    del.addEventListener('click', () => {
+      blacklist = blacklist.filter(x => x !== plate);
+      saveData();
+      renderBlacklist();
+    });
+    item.append(name, del);
+    $('blackList').appendChild(item);
+  });
+}
+
+$('btnAddBlack').addEventListener('click', () => {
+  const value = cleanPlate($('blackInput').value);
+  if (value.length < 5) {
+    alert('請輸入正確的車牌號碼。');
+    return;
+  }
+  if (!blacklist.includes(value)) blacklist.push(value);
+  $('blackInput').value = '';
+  saveData();
+  renderBlacklist();
+  alert('已加入黑名單。');
+});
+
+$('btnExport').addEventListener('click', () => {
+  const data = {
+    exportTime: new Date().toISOString(),
+    records,
+    blacklist
+  };
+  const blob = new Blob(
+    [JSON.stringify(data, null, 2)],
+    { type: 'application/json' }
+  );
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '車牌巡邏存證備份.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+updateCount();
+renderRecords();
+renderBlacklist();
+</script>
+</body>
+</html>
