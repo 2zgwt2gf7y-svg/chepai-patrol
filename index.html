@@ -56,8 +56,23 @@ button,input{font:inherit}
 .search{width:100%;padding:12px;border-radius:10px;background:var(--surface);color:white;border:1px solid var(--surface2);margin-bottom:12px}
 .empty{text-align:center;color:var(--muted);padding:30px}
 .setting{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--surface2)}
-</style>
-</head><body>
+.camera-box{position:relative;width:100%;height:min(48vh,360px);min-height:220px;overflow:hidden;border-radius:14px;background:#05070b;margin-bottom:14px}
+.camera-box video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#cameraPlaceholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#f9fafb;text-align:center;padding:16px}
+.camera-box .scan-frame{position:absolute;left:8%;right:8%;top:50%;height:28%;transform:translateY(-50%);border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 9999px #0005;pointer-events:none}
+.camera-status{position:absolute;left:10px;bottom:10px;padding:6px 9px;border-radius:8px;background:#0009;color:#fff;font-size:12px}
+.info-panel{background:var(--surface);border:1px solid var(--surface2);border-radius:14px;padding:14px}
+.info-row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:13px}
+.info-panel label{display:block;margin:10px 0 6px;color:#d1d5db;font-size:13px}
+#plateInput,#noteInput,#blackInput{width:100%;background:var(--bg);border:1px solid var(--surface2);border-radius:10px;padding:12px;color:#fff;margin-bottom:9px}
+.button-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.button-grid button{background:var(--surface2);color:#fff;border:0;border-radius:10px;padding:11px;font-weight:600}
+#ocrStatus{font-size:12px;color:#cbd5e1;margin:5px 0 10px;min-height:18px}
+.bottom-nav{position:fixed;z-index:30;left:0;right:0;bottom:0;background:#111827;border-top:1px solid var(--surface2);display:flex;justify-content:space-around;padding:8px 0}
+.bottom-nav .nav-btn{background:none;border:0;color:var(--muted);font-size:12px;padding:8px}
+.bottom-nav .nav-btn.active{color:#a5b4fc}
+  
+</style></head><body>
 <header class="topbar">
   <div>
     <h1>車牌巡邏存證</h1>
